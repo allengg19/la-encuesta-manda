@@ -6,16 +6,33 @@
 <form id="login"><label for="password">Clave del anfitrión</label><input id="password" type="password" autocomplete="current-password" required><button>Entrar</button></form>
 <p id="connection" class="foot" role="status"></p>
 <div id="panel" hidden>
-<div class="scores"><div id="team0">Equipo A <strong id="score0">0</strong></div><div id="team1">Equipo B <strong id="score1">0</strong></div></div>
+<div class="controls theme-control">
+<label for="theme">Diseño</label>
+<select id="theme">
+<option value="classic">Clásico</option>
+<option value="christmas">Navideño</option>
+</select>
+</div>
+<div class="scores"><div id="team0"><span id="name0">Equipo A</span> <strong id="score0">0</strong></div><div id="team1"><span id="name1">Equipo B</span> <strong id="score1">0</strong></div></div>
 <section class="board">
 <div class="bar"><span id="round"></span><span id="pool"></span><span id="strikes"></span></div>
-<h2 id="question"></h2><p class="status" id="message"></p>
+<h2 id="question"></h2><button data-action="show-question">Revelar pregunta</button><p class="status" id="message"></p>
 <div class="controls"><button data-action="team" data-value="0">Dar turno a A</button><button data-action="team" data-value="1">Dar turno a B</button></div>
 <div id="answers" class="grid" aria-label="Respuestas de la ronda"></div>
 <div class="controls"><button data-action="strike">Marcar error</button><button data-action="steal-failed">Robo fallido</button><button data-action="next">Siguiente ronda</button></div>
 </section>
-<div class="controls"><button id="copy">Copiar enlace del tablero</button><button id="edit">Editar preguntas</button><button data-action="reset">Reiniciar partida</button><button id="leave">Cerrar sesión</button></div>
+<div class="controls"><button id="copy">Copiar enlace del tablero</button><button id="edit-teams">Editar equipos</button><button id="edit">Editar preguntas</button><button data-action="reset">Reiniciar partida</button><button id="leave">Cerrar sesión</button></div>
 </div>
+<dialog id="team-editor" aria-labelledby="team-editor-title">
+<h2 id="team-editor-title">Editar equipos</h2>
+<form id="team-form">
+<label for="team-name0">Nombre del equipo A</label>
+<input id="team-name0" maxlength="32" required>
+<label for="team-name1">Nombre del equipo B</label>
+<input id="team-name1" maxlength="32" required>
+<p id="team-error" role="status"></p>
+<div class="controls"><button type="submit">Guardar nombres</button><button type="button" id="close-teams">Cancelar</button></div>
+</form></dialog>
 <dialog id="editor"><h2>Editar preguntas</h2><p>Separa las rondas con una línea en blanco. Escribe primero la pregunta y debajo hasta ocho líneas con el formato <code>Respuesta | puntos</code>. Aplicar inicia una partida nueva.</p>
 <textarea id="bank" aria-label="Banco de preguntas" spellcheck="false"></textarea>
 <p id="bank-error" role="status"></p><div class="controls"><button id="apply">Aplicar preguntas</button><button id="download">Guardar TXT</button><button id="load">Cargar TXT</button><button id="close">Cerrar</button><input type="file" id="file" accept=".txt,text/plain" hidden></div></dialog>

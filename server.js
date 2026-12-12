@@ -8,6 +8,10 @@ const files = {
   '/': ['board.html', 'text/html; charset=utf-8'],
   '/anfitrion': ['host.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/sonido/card.mp3': ['sonido/card.mp3', 'audio/mpeg'],
+  '/sonido/correcta.mp3': ['sonido/correcta.mp3', 'audio/mpeg'],
+  '/sonido/error.mp3': ['sonido/error.mp3', 'audio/mpeg'],
+  '/sonido/victory.mp3': ['sonido/victory.mp3', 'audio/mpeg'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8']
 };
 for (const file of Object.values(files)) file[0] = readFileSync(join(__dirname, 'public', file[0]));

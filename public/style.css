@@ -17,3 +17,237 @@ a{color:#67e3ca;font-weight:650}
 #login input{min-height:44px;max-width:100%;padding:8px;border:1px solid #577398;border-radius:9px;background:#192d48;color:inherit;font:inherit}
 #bank-error{color:#ffb29f}
 @media(max-width:660px){body:not([data-host]) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body:not([data-host]) #strikes {
+  margin-inline-start: auto;
+  min-width: 3.5em;
+  text-align: end;
+  color: #ff5158;
+  font-size: clamp(22px, 3.5vw, 52px);
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+#strike-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: #090f21a8;
+}
+#strike-flash span {
+  color: #ff414e;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(110px, 33vmin, 430px);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 .16em #ff414e60;
+  animation: strike-appear 180ms ease-out both;
+}
+@keyframes strike-appear {
+  from { transform: scale(.7); opacity: .45; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #strike-flash span { animation: none; }
+}
+.answer-reveal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  mask-image: linear-gradient(to right, #000 40%, transparent 60%);
+  mask-size: 250% 100%;
+  mask-repeat: no-repeat;
+  animation: answer-fade-horizontal 650ms ease-out;
+}
+@keyframes answer-fade-horizontal {
+  from { mask-position: right; }
+  to { mask-position: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-reveal {
+    animation: none;
+    mask-image: none;
+  }
+}
+.scores > div { gap: .6em; min-width: 0; }
+.scores span { min-width: 0; overflow-wrap: anywhere; }
+#team-form label, #team-form input { display: block; }
+#team-form input {
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 14px;
+  padding: 8px;
+  border: 1px solid #577398;
+  border-radius: 9px;
+  background: #0c1425;
+  color: inherit;
+  font: inherit;
+}
+#team-error { color: #ffb29f; }
+.theme-control { justify-content: flex-start; }
+.theme-control select {
+  min-height: 44px;
+  padding: .4em .65em;
+  border: 1px solid #577398;
+  border-radius: 9px;
+  background: #192d48;
+  color: inherit;
+  font: inherit;
+}
+
+body[data-theme="christmas"] {
+  background:
+    radial-gradient(circle at 11px 19px, #fff8df38 1px, transparent 2px) 0 0 / 89px 101px,
+    radial-gradient(circle at 41px 15px, #fff8df28 1px, transparent 2px) 0 0 / 123px 73px,
+    radial-gradient(ellipse at top, #214f41, #0b261f 64%) fixed;
+  color: #fff6e7;
+  min-height: 100vh;
+}
+[data-theme="christmas"] header strong,
+[data-theme="christmas"] a,
+[data-theme="christmas"] .tile b { color: #ffdc91; }
+
+[data-theme="christmas"] .board {
+  border: 1px solid #caa763;
+  background:
+    repeating-linear-gradient(130deg, #b52a40 0 9px, #fff3da 9px 18px, #238467 18px 27px, #fff3da 27px 36px) top / 100% 5px no-repeat,
+    #153b31;
+  box-shadow: 0 14px 36px #071b1699;
+}
+[data-theme="christmas"] button,
+[data-theme="christmas"] .theme-control select,
+[data-theme="christmas"] .tile,
+[data-theme="christmas"] .scores > div,
+[data-theme="christmas"] dialog {
+  background: #21493d;
+  border-color: #6d9b83;
+}
+[data-theme="christmas"] button:hover:not(:disabled) { background: #2d6353; }
+[data-theme="christmas"] .tile.shown,
+[data-theme="christmas"] .scores > .active,
+[data-theme="christmas"] button[aria-pressed="true"] {
+  background: #842b40;
+  border-color: #f4b88a;
+  color: #fff6e7;
+}
+[data-theme="christmas"] .foot { color: #c4dbce; }
+#round-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  pointer-events: none;
+  background: #090f21b8;
+  animation: celebration-overlay 4200ms both;
+}
+.celebration-card {
+  width: min(760px, 100%);
+  padding: clamp(24px, 5vw, 64px);
+  text-align: center;
+  color: #fff6e7;
+  border: 2px solid #ffdc91;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at top, #284e66, #14283d 75%);
+  box-shadow: 0 0 45px #ffdc9155;
+  animation: celebration-card 550ms 450ms cubic-bezier(.18, .85, .32, 1.12) both;
+}
+[data-theme="christmas"] .celebration-card {
+  background: radial-gradient(ellipse at top, #9a334b, #502635 75%);
+}
+.celebration-card p {
+  color: #ffdc91;
+  font-size: clamp(20px, 3vw, 40px);
+  margin: .35em 0;
+}
+.celebration-card strong {
+  display: block;
+  font-size: clamp(36px, 7vw, 92px);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+@keyframes celebration-overlay {
+  0%, 10% { opacity: 0; }
+  22%, 89% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes celebration-card {
+  from { opacity: 0; transform: translateY(20px) scale(.85); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #round-celebration, .celebration-card { animation: none; }
+}
+.board-header {
+  display: grid;
+  justify-content: stretch;
+  gap: 6px;
+}
+.board-header .board-title {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+  color: #f8fffc;
+  font-size: clamp(30px, 5.5vw, 78px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: .05em;
+  text-shadow: 0 2px 0 #176359, 0 0 .55em #67e3ca55;
+}
+.board-title::after {
+  content: "";
+  display: block;
+  width: 42%;
+  height: 3px;
+  margin: .16em auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #67e3ca, transparent);
+}
+body:not([data-host]) > main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.board-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.board-footer button {
+  font-size: .8rem;
+  padding: .35em .65em;
+}
+.board-footer .foot { margin: 0; }
+.board-footer .foot:empty { display: none; }
+[data-theme="christmas"] .board-header .board-title {
+  color: #fff0bd;
+  text-shadow: 0 2px 0 #842b40, 0 0 .55em #ffdc9155;
+}
+[data-theme="christmas"] .board-title::after {
+  background: linear-gradient(90deg, transparent, #ffdc91, transparent);
+}
+.card-entry {
+  animation: card-entry 260ms var(--card-delay, 0ms) cubic-bezier(.2, .72, .3, 1) both;
+}
+@keyframes card-entry {
+  from { opacity: 0; transform: translateX(-18px) scale(.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-entry { animation-name: card-opacity; }
+}
+@keyframes card-opacity {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

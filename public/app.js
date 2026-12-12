@@ -41,22 +41,165 @@ function signOut(message = '') {
   indicate(message);
 }
 
+let strikeTimer;
+
+function renderBoardStrikes(previous, current) {
+  const flash = el('strike-flash');
+  const corner = el('strikes');
+  const showCorner = count => {
+    corner.textContent = '✕'.repeat(count);
+    corner.setAttribute('aria-label', count + ' de 3 errores');
+  };
+
+  if (!previous || current.roundId !== previous.roundId || current.strikes < previous.strikes) {
+    clearTimeout(strikeTimer);
+    flash.hidden = true;
+    showCorner(current.strikes);
+    return;
+  }
+  if (current.strikes === previous.strikes) return;
+
+  clearTimeout(strikeTimer);
+  flash.hidden = true;
+  // Restart the animation if another error arrives while the first one is visible.
+  void flash.offsetWidth;
+  flash.hidden = false;
+  strikeTimer = setTimeout(() => {
+    flash.hidden = true;
+    showCorner(current.strikes);
+  }, 1800);
+}
+
+const soundNames = ['card', 'correcta', 'error', 'victory'];
+const cardStepMs = 150;
+let audioContext;
+let audioBuffers;
+const playingSounds = new Set();
+
+function stopBoardSounds() {
+  for (const source of playingSounds) source.stop();
+  playingSounds.clear();
+}
+
+async function toggleBoardAudio() {
+  const button = el('audio');
+  button.disabled = true;
+  try {
+    audioContext ??= new AudioContext();
+    if (audioContext.state === 'running' && audioBuffers) {
+      stopBoardSounds();
+      await audioContext.suspend();
+      button.textContent = 'Activar sonido';
+    } else {
+      await audioContext.resume();
+      const firstActivation = !audioBuffers;
+      audioBuffers ??= new Map(await Promise.all(soundNames.map(async name => {
+        const response = await fetch('/sonido/' + name + '.mp3');
+        if (!response.ok) throw new Error('No se pudo cargar el sonido.');
+        const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+        return [name, buffer];
+      })));
+      button.textContent = 'Silenciar';
+      if (firstActivation && state && !state.questionShown) dealBoardCards();
+    }
+  } catch {
+    button.textContent = 'Reintentar sonido';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function playBoardCue(cue) {
+  if (!audioBuffers || audioContext.state !== 'running') return;
+  const buffers = cue.names.map(name => audioBuffers.get(name)).filter(Boolean);
+  if (!buffers.length) return;
+
+  stopBoardSounds();
+  const startAt = audioContext.currentTime + 0.02;
+  for (const buffer of buffers) playBoardSound(buffer, startAt, 1 / buffers.length);
+}
+
+function playBoardSound(buffer, time, volume) {
+  const source = audioContext.createBufferSource();
+  const gain = audioContext.createGain();
+  source.buffer = buffer;
+  gain.gain.value = volume;
+  source.connect(gain).connect(audioContext.destination);
+  source.onended = () => {
+    playingSounds.delete(source);
+    source.disconnect();
+    gain.disconnect();
+  };
+  playingSounds.add(source);
+  source.start(time);
+}
+
+function dealBoardCards() {
+  const tiles = Array.from(el('answers').children);
+  const cardSound = audioBuffers?.get('card');
+  const play = Boolean(cardSound && audioContext.state === 'running');
+  const startAt = play ? audioContext.currentTime + 0.02 : 0;
+  if (play) stopBoardSounds();
+
+  tiles.forEach(tile => tile.classList.remove('card-entry'));
+  void el('answers').offsetWidth;
+  tiles.forEach((tile, index) => {
+    const delay = index * cardStepMs;
+    tile.style.setProperty('--card-delay', delay + 'ms');
+    tile.classList.add('card-entry');
+    if (play) playBoardSound(cardSound, startAt + delay / 1000, 0.5);
+  });
+}
+
+let celebrationTimer;
+
+function renderRoundCelebration(previous, current) {
+  const overlay = el('round-celebration');
+  if (current.phase !== 'scored') {
+    clearTimeout(celebrationTimer);
+    overlay.hidden = true;
+    return;
+  }
+  if (current.roundWinner === null) return;
+  if (!overlay.hidden || (previous && previous.phase !== 'scored')) {
+    el('celebration-team').textContent = current.teams[current.roundWinner];
+    el('celebration-points').textContent = current.pool + (current.pool === 1 ? ' punto en la ronda' : ' puntos en la ronda');
+  }
+  if (!previous || previous.phase === 'scored') return;
+
+  overlay.hidden = false;
+  celebrationTimer = setTimeout(() => { overlay.hidden = true; }, 4200);
+}
+
 function render(current) {
   if (state?.revision === current.revision) return;
+  const previous = state;
   state = current;
+  document.body.dataset.theme = current.theme;
+  if (host) el('theme').value = current.theme;
+  if (!host && previous && current.cue && previous.cue?.id !== current.cue.id) {
+    playBoardCue(current.cue);
+  }
   const { scores, team, phase, round, total, pool, strikes, question, message, answers } = state;
   const active = phase === 'play' ? team : phase === 'steal' ? 1 - team : null;
   scores.forEach((score, i) => {
+    el('name' + i).textContent = state.teams[i];
     el('score' + i).textContent = score;
     el('team' + i).classList.toggle('active', i === active);
   });
   el('round').textContent = 'RONDA ' + round + ' / ' + total;
   el('pool').textContent = 'PUNTOS EN JUEGO ' + pool;
-  el('strikes').textContent = 'ERRORES ' + strikes + ' / 3';
+  if (host) el('strikes').textContent = 'ERRORES ' + strikes + ' / 3';
+  else {
+    renderBoardStrikes(previous, current);
+    renderRoundCelebration(previous, current);
+  }
   el('strikes').classList.toggle('errors', strikes > 0);
-  el('question').textContent = question;
-  el('message').textContent = message;
-  el('answers').replaceChildren(...answers.map((answer, index) => {
+  el('question').textContent = question ?? 'Pregunta por revelar';
+  el('message').textContent = host || current.questionShown ? message : '';
+  const grid = el('answers');
+  const newRound = current.roundId !== previous?.roundId;
+  function makeTile(answer, index) {
     const tile = document.createElement(host ? 'button' : 'div');
     tile.className = answer.shown ? 'tile shown' : 'tile';
     const number = document.createElement('b');
@@ -65,19 +208,42 @@ function render(current) {
     label.textContent = answer.label ?? '••••••';
     const points = document.createElement('em');
     points.textContent = answer.points ?? '';
-    tile.append(number, label, points);
+    const newlyShown = !host && answer.shown && !newRound &&
+      previous.answers[index]?.shown === false && phase !== 'finished';
+    if (newlyShown) {
+      const content = document.createElement('span');
+      content.className = 'answer-reveal';
+      content.append(label, points);
+      tile.append(number, content);
+    } else {
+      tile.append(number, label, points);
+    }
     if (host) {
       tile.disabled = answer.shown || phase === 'waiting' || phase === 'finished';
       tile.onclick = () => move('reveal', index);
     }
     return tile;
-  }));
+  }
+  if (host || newRound) {
+    grid.replaceChildren(...answers.map(makeTile));
+    if (!host && (previous || !current.questionShown)) dealBoardCards();
+  } else {
+    answers.forEach((answer, index) => {
+      if (answer.shown !== previous.answers[index]?.shown) {
+        grid.children[index].replaceWith(makeTile(answer, index));
+      }
+    });
+  }
   if (!host) return;
 
   el('login').hidden = true;
   el('panel').hidden = false;
+  const showQuestion = document.querySelector('[data-action="show-question"]');
+  showQuestion.hidden = current.questionShown;
   document.querySelectorAll('[data-action="team"]').forEach(button => {
-    button.disabled = phase !== 'waiting' && !(phase === 'play' && strikes === 0 && !answers.some(answer => answer.shown));
+    button.disabled = !current.questionShown ||
+      (phase !== 'waiting' && !(phase === 'play' && strikes === 0 && !answers.some(answer => answer.shown)));
+    button.textContent = 'Dar turno a ' + state.teams[Number(button.dataset.value)];
     button.setAttribute('aria-pressed', phase === 'play' && Number(button.dataset.value) === active);
   });
   document.querySelector('[data-action="strike"]').disabled = phase !== 'play';
@@ -129,6 +295,7 @@ async function move(action, value) {
   } catch (error) {
     if (commandGeneration !== generation) return false;
     if (error.status === 401) signOut(error.message);
+    else if (action === 'teams') el('team-error').textContent = error.status ? error.message : 'No se pudo confirmar el cambio.';
     else if (action === 'bank') el('bank-error').textContent = error.status ? error.message : 'No se pudo confirmar el cambio.';
     else indicate(error.status ? error.message : 'No se pudo confirmar el cambio. Revisa el tablero.');
     return false;
@@ -169,6 +336,31 @@ if (host) {
       move(action, value === undefined ? undefined : Number(value));
     };
   });
+  el('theme').onchange = async event => {
+    const picker = event.currentTarget;
+    picker.disabled = true;
+    try {
+      if (!await move('theme', picker.value)) picker.value = state?.theme ?? 'classic';
+    } finally {
+      picker.disabled = false;
+    }
+  };
+  el('edit-teams').onclick = () => {
+    state.teams.forEach((name, index) => { el('team-name' + index).value = name; });
+    el('team-error').textContent = '';
+    el('team-editor').showModal();
+  };
+  el('close-teams').onclick = () => el('team-editor').close();
+  el('team-form').onsubmit = async event => {
+    event.preventDefault();
+    el('team-error').textContent = '';
+    const names = [el('team-name0').value, el('team-name1').value];
+    if (!online) {
+      el('team-error').textContent = 'Esperando conexión con la partida.';
+      return;
+    }
+    if (await move('teams', names)) el('team-editor').close();
+  };
   el('edit').onclick = () => {
     el('bank').value = state.bank;
     el('bank-error').textContent = '';
@@ -199,6 +391,7 @@ if (host) {
     el('file').value = '';
   };
 } else {
+  el('audio').onclick = toggleBoardAudio;
   el('full').onclick = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();

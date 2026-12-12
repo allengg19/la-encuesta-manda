@@ -1,11 +1,18 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><title>La Encuesta Manda · Tablero</title></head><body><main>
-<header><strong>LA ENCUESTA MANDA</strong><button id="full">Pantalla completa</button></header>
-<div class="scores"><div id="team0">Equipo A <strong id="score0">0</strong></div><div id="team1">Equipo B <strong id="score1">0</strong></div></div>
+<header class="board-header"><strong class="board-title">LA ENCUESTA MANDA</strong></header>
+<div class="scores"><div id="team0"><span id="name0">Equipo A</span> <strong id="score0">0</strong></div><div id="team1"><span id="name1">Equipo B</span> <strong id="score1">0</strong></div></div>
 <section class="board" aria-label="Tablero">
-<div class="bar"><span id="round"></span><span id="pool"></span><span id="strikes"></span></div>
+<div class="bar"><span id="round"></span><span id="pool"></span><span id="strikes" role="img" aria-label="0 de 3 errores"></span></div>
 <h1 id="question">Conectando con la partida…</h1><div class="grid" id="answers"></div>
 <p class="status" id="message" aria-live="polite"></p>
-</section><p id="connection" class="foot" role="status"></p>
-</main></body></html>
+</section><footer class="board-footer"><button id="audio" type="button">Activar sonido</button><button id="full" type="button">Pantalla completa</button><p id="connection" class="foot" role="status"></p></footer>
+</main><div id="strike-flash" aria-hidden="true" hidden><span>✕</span></div><div id="round-celebration" aria-hidden="true" hidden>
+  <div class="celebration-card">
+    <p>¡Felicidades!</p>
+    <strong id="celebration-team"></strong>
+    <p id="celebration-points"></p>
+  </div>
+</div>
+</body></html>
