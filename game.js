@@ -25,11 +25,12 @@ function createGame(initialBank) {
   let rounds = parseBank(bank);
   let teams = ['Equipo A', 'Equipo B'];
   let theme = 'classic';
-  let revision, index, scores, team, phase, strikes, pool, revealed, roundWinner, cue, roundId, questionShown;
+  let revision, index, scores, team, phase, strikes, pool, revealed, roundWinner, cue, roundId, questionShown, multiplier;
 
   function startRound() {
     roundId = randomUUID();
     questionShown = false;
+    multiplier = 1;
     team = null;
     phase = 'waiting';
     strikes = 0;
@@ -44,6 +45,8 @@ function createGame(initialBank) {
     index = 0;
     revision = randomUUID();
     startRound();
+    phase = 'lobby';
+    roundId = null;
   }
 
   function award(winner) {
@@ -59,6 +62,14 @@ function createGame(initialBank) {
   function apply(action, value) {
     const answers = rounds[index].answers;
     switch (action) {
+      case 'start-game':
+        if (phase !== 'lobby') return false;
+        startRound();
+        break;
+      case 'double-points':
+        if ((phase !== 'waiting' && phase !== 'play') || revealed.size) return false;
+        multiplier = multiplier === 1 ? 2 : 1;
+        break;
       case 'show-question':
         if (questionShown || phase !== 'waiting') return false;
         questionShown = true;
@@ -71,30 +82,42 @@ function createGame(initialBank) {
         phase = 'play';
         break;
       case 'reveal':
-        if (!Number.isInteger(value) || !answers[value] || revealed.has(value) || phase === 'waiting' || phase === 'finished') return false;
+        if (!Number.isInteger(value) || !answers[value] || revealed.has(value) || !['play', 'steal', 'scored'].includes(phase)) return false;
         revealed.add(value);
-        if (revealed.size === answers.length) sound('correcta', 'victory');
-        else sound(phase === 'steal' ? 'victory' : 'correcta');
-        if (phase === 'scored') break;
-        pool += answers[value].points;
-        if (phase === 'steal') award(1 - team);
-        else if (revealed.size === answers.length) award(team);
+        if (phase === 'scored') {
+          sound('correcta');
+          break;
+        }
+        pool += answers[value].points * multiplier;
+        if (phase === 'steal' || revealed.size === answers.length) {
+          sound('correcta', 'victory');
+          award(phase === 'steal' ? 1 - team : team);
+        } else {
+          sound('correcta');
+        }
         break;
       case 'strike':
-        if (phase !== 'play') return false;
-        strikes++;
+        if (!questionShown || (phase !== 'waiting' && phase !== 'play')) return false;
         sound('error');
+        if (!revealed.size) break;
+        strikes++;
         if (strikes === 3) {
           phase = 'steal';
         }
         break;
       case 'steal-failed':
         if (phase !== 'steal') return false;
-        sound('victory');
+        sound('error', 'victory');
         award(team);
         break;
+      case 'skip-question':
       case 'next':
-        if (phase !== 'scored') return false;
+        if (action === 'next' ? phase !== 'scored' : ['lobby', 'scored', 'finished'].includes(phase)) return false;
+        if (action === 'skip-question') {
+          pool = 0;
+          strikes = 0;
+          cue = undefined;
+        }
         if (index + 1 < rounds.length) {
           index++;
           startRound();
@@ -132,6 +155,7 @@ function createGame(initialBank) {
 
   function statusMessage() {
     switch (phase) {
+      case 'lobby': return '';
       case 'play': return 'Turno de ' + teams[team];
       case 'steal': return teams[1 - team] + ' tiene una oportunidad de robar';
       case 'scored': return teams[roundWinner] + ' gana la ronda y suma ' + pool + ' puntos';
@@ -146,11 +170,11 @@ function createGame(initialBank) {
     const round = rounds[index];
     return {
       revision, scores, phase, strikes, pool, team, teams, theme, cue, roundWinner, message: statusMessage(),
-      round: index + 1, roundId, total: rounds.length, questionShown,
-      question: host || questionShown ? round.question : null,
-      answers: round.answers.map((answer, i) => {
-        const shown = revealed.has(i) || phase === 'finished';
-        return host || shown ? { ...answer, shown } : { shown };
+      round: index + 1, roundId, total: rounds.length, questionShown, multiplier,
+      question: phase !== 'lobby' && (host || questionShown) ? round.question : null,
+      answers: phase === 'lobby' ? [] : round.answers.map((answer, i) => {
+        const shown = revealed.has(i) || (phase === 'finished' && roundWinner !== null);
+        return host || shown ? { ...answer, points: answer.points * multiplier, shown } : { shown };
       }),
       ...(host ? { bank } : {})
     };

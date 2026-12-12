@@ -57,7 +57,9 @@ function renderBoardStrikes(previous, current) {
     showCorner(current.strikes);
     return;
   }
-  if (current.strikes === previous.strikes) return;
+  const newError = current.phase !== 'scored' &&
+    current.cue?.id !== previous.cue?.id && current.cue?.names.includes('error');
+  if (current.strikes === previous.strikes && !newError) return;
 
   clearTimeout(strikeTimer);
   flash.hidden = true;
@@ -100,7 +102,7 @@ async function toggleBoardAudio() {
         return [name, buffer];
       })));
       button.textContent = 'Silenciar';
-      if (firstActivation && state && !state.questionShown) dealBoardCards();
+      if (firstActivation && state && state.phase !== 'lobby' && !state.questionShown) dealBoardCards();
     }
   } catch {
     button.textContent = 'Reintentar sonido';
@@ -181,22 +183,37 @@ function render(current) {
     playBoardCue(current.cue);
   }
   const { scores, team, phase, round, total, pool, strikes, question, message, answers } = state;
+  const lobby = phase === 'lobby';
+  document.body.dataset.phase = phase;
+  el('scoreboard').hidden = lobby;
+  el('round-board').hidden = lobby;
   const active = phase === 'play' ? team : phase === 'steal' ? 1 - team : null;
   scores.forEach((score, i) => {
     el('name' + i).textContent = state.teams[i];
     el('score' + i).textContent = score;
     el('team' + i).classList.toggle('active', i === active);
   });
-  el('round').textContent = 'RONDA ' + round + ' / ' + total;
+  const roundLabel = el('round');
+  roundLabel.textContent = 'RONDA ' + round + ' / ' + total;
+  if (current.multiplier === 2 && phase !== 'finished') {
+    const badge = document.createElement('span');
+    badge.className = 'double-points';
+    badge.textContent = 'PUNTOS DOBLES ×2';
+    roundLabel.append(' ', badge);
+  }
   el('pool').textContent = 'PUNTOS EN JUEGO ' + pool;
   if (host) el('strikes').textContent = 'ERRORES ' + strikes + ' / 3';
   else {
+    const board = el('answers').closest('.board');
+    if (phase === 'steal') board.dataset.alert = 'steal';
+    else if (phase === 'play' && strikes === 2) board.dataset.alert = 'warning';
+    else delete board.dataset.alert;
     renderBoardStrikes(previous, current);
     renderRoundCelebration(previous, current);
   }
   el('strikes').classList.toggle('errors', strikes > 0);
-  el('question').textContent = question ?? 'Pregunta por revelar';
-  el('message').textContent = host || current.questionShown ? message : '';
+  el('question').textContent = question ?? (phase === 'finished' ? 'Resultado final' : 'Pregunta por revelar');
+  el('message').textContent = host || current.questionShown || phase === 'finished' ? message : '';
   const grid = el('answers');
   const newRound = current.roundId !== previous?.roundId;
   function makeTile(answer, index) {
@@ -226,7 +243,7 @@ function render(current) {
   }
   if (host || newRound) {
     grid.replaceChildren(...answers.map(makeTile));
-    if (!host && (previous || !current.questionShown)) dealBoardCards();
+    if (!host && !lobby && (previous || !current.questionShown)) dealBoardCards();
   } else {
     answers.forEach((answer, index) => {
       if (answer.shown !== previous.answers[index]?.shown) {
@@ -238,20 +255,26 @@ function render(current) {
 
   el('login').hidden = true;
   el('panel').hidden = false;
+  document.querySelector('[data-action="start-game"]').hidden = !lobby;
   const showQuestion = document.querySelector('[data-action="show-question"]');
-  showQuestion.hidden = current.questionShown;
+  showQuestion.hidden = current.questionShown || phase === 'finished';
+  const doublePoints = document.querySelector('[data-action="double-points"]');
+  doublePoints.setAttribute('aria-pressed', current.multiplier === 2);
+  doublePoints.disabled = (phase !== 'waiting' && phase !== 'play') || answers.some(answer => answer.shown);
+  document.querySelector('[data-action="skip-question"]').disabled = phase === 'scored' || phase === 'finished';
   document.querySelectorAll('[data-action="team"]').forEach(button => {
     button.disabled = !current.questionShown ||
       (phase !== 'waiting' && !(phase === 'play' && strikes === 0 && !answers.some(answer => answer.shown)));
     button.textContent = 'Dar turno a ' + state.teams[Number(button.dataset.value)];
     button.setAttribute('aria-pressed', phase === 'play' && Number(button.dataset.value) === active);
   });
-  document.querySelector('[data-action="strike"]').disabled = phase !== 'play';
+  document.querySelector('[data-action="strike"]').disabled =
+    !current.questionShown || (phase !== 'waiting' && phase !== 'play');
   const failed = document.querySelector('[data-action="steal-failed"]');
   failed.hidden = phase !== 'steal';
   const next = document.querySelector('[data-action="next"]');
   next.disabled = phase !== 'scored';
-  next.textContent = round === total ? 'Ver resultado final' : 'Siguiente ronda';
+  next.querySelector('.button-label').textContent = round === total ? 'Ver resultado final' : 'Siguiente ronda';
 }
 
 async function refresh() {
@@ -332,7 +355,8 @@ if (host) {
   document.querySelectorAll('[data-action]').forEach(button => {
     button.onclick = () => {
       const { action, value } = button.dataset;
-      if (action === 'reset' && !confirm('¿Poner los marcadores en cero y volver a la primera ronda?')) return;
+      if (action === 'reset' && !confirm('¿Poner los marcadores en cero y volver a la portada?')) return;
+      if (action === 'skip-question' && !confirm('¿Brincar esta pregunta? Los puntos en juego de esta ronda no se sumarán.')) return;
       move(action, value === undefined ? undefined : Number(value));
     };
   });
