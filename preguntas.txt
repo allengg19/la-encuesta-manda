@@ -1,0 +1,39 @@
+¿Qué suele olvidar la gente al salir de viaje?
+Cargador | 34
+Cepillo de dientes | 23
+Identificación | 18
+Traje de baño | 12
+Medicinas | 8
+Bloqueador | 5
+
+¿Qué compras para una carne asada?
+Carne | 35
+Tortillas | 22
+Carbón | 16
+Salsa | 12
+Cebollitas | 9
+Limones | 6
+
+¿Qué ruido te despierta antes de la alarma?
+Un perro ladrando | 30
+El tráfico | 24
+Un vecino | 18
+Lluvia | 12
+Un bebé llorando | 10
+Un teléfono | 6
+
+¿Qué puedes encontrar en una mochila escolar?
+Cuadernos | 31
+Lápices | 25
+Libros | 17
+Una botella de agua | 12
+Una lonchera | 9
+Una regla | 6
+
+¿Qué haces mientras esperas que llegue la comida?
+Veo el celular | 33
+Platico | 26
+Tomo agua | 16
+Como botana | 12
+Veo el menú | 8
+Pongo música | 5
