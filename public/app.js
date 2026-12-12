@@ -51,7 +51,7 @@ function renderBoardStrikes(previous, current) {
     corner.setAttribute('aria-label', count + ' de 3 errores');
   };
 
-  if (!previous || current.roundId !== previous.roundId || current.strikes < previous.strikes) {
+  if (!previous || current.phase === 'finished' || current.roundId !== previous.roundId || current.strikes < previous.strikes) {
     clearTimeout(strikeTimer);
     flash.hidden = true;
     showCorner(current.strikes);
@@ -185,8 +185,21 @@ function render(current) {
   const { scores, team, phase, round, total, pool, strikes, question, message, answers } = state;
   const lobby = phase === 'lobby';
   document.body.dataset.phase = phase;
-  el('scoreboard').hidden = lobby;
-  el('round-board').hidden = lobby;
+  const showFinal = !host && phase === 'finished';
+  el('scoreboard').hidden = lobby || showFinal;
+  el('round-board').hidden = lobby || showFinal;
+  if (!host) {
+    const result = el('final-result');
+    if (showFinal) {
+      el('final-title').textContent = message;
+      scores.forEach((score, i) => {
+        el('final-name' + i).textContent = current.teams[i];
+        el('final-score' + i).textContent = score;
+        el('final-team' + i).classList.toggle('active', score > scores[1 - i]);
+      });
+    }
+    result.hidden = !showFinal;
+  }
   const active = phase === 'play' ? team : phase === 'steal' ? 1 - team : null;
   scores.forEach((score, i) => {
     el('name' + i).textContent = state.teams[i];

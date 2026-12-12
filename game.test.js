@@ -86,7 +86,10 @@ test('partida compartida entre tablero y anfitrión', async t => {
   assert.equal(defended.roundWinner, 1);
   assert.deepEqual(defended.cue.names, ['error', 'victory']);
   assert.deepEqual((await move('reveal', 1)).cue.names, ['correcta']);
-  assert.equal((await move('next')).phase, 'finished');
+  const final = await move('next');
+  assert.equal(final.phase, 'finished');
+  assert.deepEqual(final.scores, [0, 15]);
+  assert.equal(final.message, 'Equipo B gana la partida');
   assert.equal((await command('bank', 'Ronda inválida', (await board()).revision)).status, 400);
   assert.equal((await board()).phase, 'finished');
   const reset = await move('bank', '¿Nueva ronda?\nPrueba | 8');

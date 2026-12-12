@@ -7,7 +7,16 @@
 <div class="bar"><span id="round"></span><span id="pool"></span><span id="strikes" role="img" aria-label="0 de 3 errores"></span></div>
 <h1 id="question">Conectando con la partida…</h1><div class="grid" id="answers"></div>
 <p class="status" id="message" aria-live="polite"></p>
-</section><footer class="board-footer"><button id="audio" type="button">Activar sonido</button><button id="full" type="button">Pantalla completa</button><p id="connection" class="foot" role="status"></p></footer>
+</section>
+<section class="final-result" id="final-result" aria-labelledby="final-title" hidden>
+  <p class="final-label">Resultado final</p>
+  <h1 id="final-title" aria-live="polite"></h1>
+  <div class="scores final-scores">
+    <div id="final-team0"><span id="final-name0"></span><strong id="final-score0"></strong></div>
+    <div id="final-team1"><span id="final-name1"></span><strong id="final-score1"></strong></div>
+  </div>
+</section>
+<footer class="board-footer"><button id="audio" type="button">Activar sonido</button><button id="full" type="button">Pantalla completa</button><p id="connection" class="foot" role="status"></p></footer>
 </main><div id="strike-flash" aria-hidden="true" hidden><span>✕</span></div><div id="round-celebration" aria-hidden="true" hidden>
   <div class="celebration-card">
     <p>¡Felicidades!</p>
