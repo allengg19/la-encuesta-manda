@@ -74,8 +74,8 @@ body:not([data-host]) #strikes {
 }
 .scores > div { gap: .6em; min-width: 0; }
 .scores span { min-width: 0; overflow-wrap: anywhere; }
-#team-form label, #team-form input { display: block; }
-#team-form input {
+:is(#team-form, #score-form) :is(label, input) { display: block; }
+:is(#team-form, #score-form) input {
   width: 100%;
   min-height: 44px;
   margin: 4px 0 14px;
@@ -86,9 +86,9 @@ body:not([data-host]) #strikes {
   color: inherit;
   font: inherit;
 }
-#team-error { color: #ffb29f; }
+#team-error, #score-error { color: #ffb29f; }
 .theme-control { justify-content: flex-start; }
-.theme-control select {
+.theme-control select, .category-control select {
   min-height: 44px;
   padding: .4em .65em;
   border: 1px solid #577398;
@@ -119,6 +119,7 @@ body[data-theme="christmas"] {
 }
 [data-theme="christmas"] button,
 [data-theme="christmas"] .theme-control select,
+[data-theme="christmas"] .category-control select,
 [data-theme="christmas"] .tile,
 [data-theme="christmas"] .scores > div,
 [data-theme="christmas"] dialog {
@@ -412,3 +413,11 @@ body:not([data-host])[data-phase="finished"] .board-footer { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   .final-result { animation: none; }
 }
+.category-control {
+  display: grid;
+  gap: 6px;
+  max-width: 380px;
+  margin-block: 16px;
+}
+.category-control label { font-weight: 650; }
+.category-control small { color: inherit; }

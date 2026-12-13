@@ -13,21 +13,36 @@
 <option value="christmas">Navideño</option>
 </select>
 </div>
-<div class="controls"><button data-action="start-game" class="start-game">Iniciar juego</button></div>
+<div class="category-control" id="category-control" hidden>
+  <label for="category">Categoría de preguntas</label>
+  <select id="category" aria-describedby="category-note"></select>
+  <small id="category-note">Los puntos de los bancos incluidos son de ejemplo.</small>
+</div>
+<div class="controls"><button data-action="start-game" class="start-game with-icon"><span aria-hidden="true">▶️</span><span class="button-label">Iniciar juego</span></button></div>
 <div class="scores" id="scoreboard" hidden><div id="team0"><span id="name0">Equipo A</span> <strong id="score0">0</strong></div><div id="team1"><span id="name1">Equipo B</span> <strong id="score1">0</strong></div></div>
 <section class="board" id="round-board" hidden>
 <div class="bar"><span id="round"></span><span id="pool"></span><span id="strikes"></span></div>
 <h2 id="question"></h2><div class="controls">
-  <button data-action="show-question">Revelar pregunta</button>
-  <button data-action="double-points" aria-pressed="false">Puntos dobles</button>
-  <button data-action="skip-question">Brincar pregunta</button>
+  <button data-action="show-question" class="with-icon"><span aria-hidden="true">👁️</span><span class="button-label">Revelar pregunta</span></button>
+  <button data-action="double-points" aria-pressed="false" class="with-icon"><span aria-hidden="true">×2</span><span class="button-label">Puntos dobles</span></button>
+  <button data-action="skip-question" class="with-icon"><span aria-hidden="true">⏩</span><span class="button-label">Brincar pregunta</span></button>
 </div><p class="status" id="message"></p>
-<div class="controls"><button data-action="team" data-value="0">Dar turno a A</button><button data-action="team" data-value="1">Dar turno a B</button></div>
+<div class="controls"><button data-action="team" data-value="0" class="with-icon"><span aria-hidden="true">👥</span><span class="button-label">Dar turno a A</span></button><button data-action="team" data-value="1" class="with-icon"><span aria-hidden="true">👥</span><span class="button-label">Dar turno a B</span></button></div>
 <div id="answers" class="grid" aria-label="Respuestas de la ronda"></div>
 <div class="controls"><button data-action="strike" class="with-icon"><span aria-hidden="true">❌</span><span class="button-label">Marcar error</span></button><button data-action="steal-failed" class="with-icon"><span aria-hidden="true">🚫</span><span class="button-label">Robo fallido</span></button><button data-action="next" class="with-icon"><span aria-hidden="true">⏭️</span><span class="button-label">Siguiente ronda</span></button></div>
 </section>
-<div class="controls"><button id="copy" class="with-icon"><span aria-hidden="true">🔗</span><span class="button-label">Copiar enlace del tablero</span></button><button id="edit-teams" class="with-icon"><span aria-hidden="true">👥</span><span class="button-label">Editar equipos</span></button><button id="edit" class="with-icon"><span aria-hidden="true">📝</span><span class="button-label">Editar preguntas</span></button><button data-action="reset" class="with-icon"><span aria-hidden="true">🔄</span><span class="button-label">Reiniciar partida</span></button><button id="leave" class="with-icon"><span aria-hidden="true">🚪</span><span class="button-label">Cerrar sesión</span></button></div>
+<div class="controls"><button id="copy" class="with-icon"><span aria-hidden="true">🔗</span><span class="button-label">Copiar enlace del tablero</span></button><button id="edit-scores" class="with-icon"><span aria-hidden="true">🔢</span><span class="button-label">Editar puntajes</span></button><button id="edit-teams" class="with-icon"><span aria-hidden="true">👥</span><span class="button-label">Editar equipos</span></button><button id="edit" class="with-icon"><span aria-hidden="true">📝</span><span class="button-label">Editar preguntas</span></button><button data-action="reset" class="with-icon"><span aria-hidden="true">🔄</span><span class="button-label">Reiniciar partida</span></button><button id="leave" class="with-icon"><span aria-hidden="true">🚪</span><span class="button-label">Cerrar sesión</span></button></div>
 </div>
+<dialog id="score-editor" aria-labelledby="score-editor-title">
+<h2 id="score-editor-title">Editar puntajes</h2>
+<form id="score-form">
+<label id="score-label0" for="score-input0">Equipo A</label>
+<input id="score-input0" type="number" inputmode="numeric" min="0" max="999999999" step="1" required>
+<label id="score-label1" for="score-input1">Equipo B</label>
+<input id="score-input1" type="number" inputmode="numeric" min="0" max="999999999" step="1" required>
+<p id="score-error" role="status"></p>
+<div class="controls"><button type="submit" class="with-icon"><span aria-hidden="true">💾</span><span class="button-label">Guardar puntajes</span></button><button type="button" id="close-scores" class="with-icon"><span aria-hidden="true">✕</span><span class="button-label">Cancelar</span></button></div>
+</form></dialog>
 <dialog id="team-editor" aria-labelledby="team-editor-title">
 <h2 id="team-editor-title">Editar equipos</h2>
 <form id="team-form">
@@ -36,9 +51,9 @@
 <label for="team-name1">Nombre del equipo B</label>
 <input id="team-name1" maxlength="32" required>
 <p id="team-error" role="status"></p>
-<div class="controls"><button type="submit">Guardar nombres</button><button type="button" id="close-teams">Cancelar</button></div>
+<div class="controls"><button type="submit" class="with-icon"><span aria-hidden="true">💾</span><span class="button-label">Guardar nombres</span></button><button type="button" id="close-teams" class="with-icon"><span aria-hidden="true">✕</span><span class="button-label">Cancelar</span></button></div>
 </form></dialog>
 <dialog id="editor"><h2>Editar preguntas</h2><p>Separa las rondas con una línea en blanco. Escribe primero la pregunta y debajo hasta ocho líneas con el formato <code>Respuesta | puntos</code>. Aplicar inicia una partida nueva.</p>
 <textarea id="bank" aria-label="Banco de preguntas" spellcheck="false"></textarea>
-<p id="bank-error" role="status"></p><div class="controls"><button id="apply">Aplicar preguntas</button><button id="download">Guardar TXT</button><button id="load">Cargar TXT</button><button id="close">Cerrar</button><input type="file" id="file" accept=".txt,text/plain" hidden></div></dialog>
+<p id="bank-error" role="status"></p><div class="controls"><button id="apply" class="with-icon"><span aria-hidden="true">✓</span><span class="button-label">Aplicar preguntas</span></button><button id="download" class="with-icon"><span aria-hidden="true">💾</span><span class="button-label">Guardar TXT</span></button><button id="load" class="with-icon"><span aria-hidden="true">📂</span><span class="button-label">Cargar TXT</span></button><button id="close" class="with-icon"><span aria-hidden="true">✕</span><span class="button-label">Cerrar</span></button><input type="file" id="file" accept=".txt,text/plain" hidden></div></dialog>
 </main></body></html>

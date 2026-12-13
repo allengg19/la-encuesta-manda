@@ -200,7 +200,7 @@ function render(current) {
     }
     result.hidden = !showFinal;
   }
-  const active = phase === 'play' ? team : phase === 'steal' ? 1 - team : null;
+  const active = phase === 'play' || phase === 'faceoff' ? team : phase === 'steal' ? 1 - team : null;
   scores.forEach((score, i) => {
     el('name' + i).textContent = state.teams[i];
     el('score' + i).textContent = score;
@@ -269,20 +269,36 @@ function render(current) {
   el('login').hidden = true;
   el('panel').hidden = false;
   document.querySelector('[data-action="start-game"]').hidden = !lobby;
+  el('category-control').hidden = !lobby;
+  if (lobby) {
+    const picker = el('category');
+    const options = [...current.categoryOptions];
+    if (current.category === 'custom') {
+      options.push({ id: 'custom', label: 'Banco personalizado', count: current.total });
+    }
+    picker.replaceChildren(...options.map(({ id, label, count }) => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = label + ' · ' + count + (count === 1 ? ' pregunta' : ' preguntas');
+      option.disabled = id === 'custom';
+      return option;
+    }));
+    picker.value = current.category;
+  }
   const showQuestion = document.querySelector('[data-action="show-question"]');
   showQuestion.hidden = current.questionShown || phase === 'finished';
   const doublePoints = document.querySelector('[data-action="double-points"]');
   doublePoints.setAttribute('aria-pressed', current.multiplier === 2);
-  doublePoints.disabled = (phase !== 'waiting' && phase !== 'play') || answers.some(answer => answer.shown);
+  doublePoints.disabled = (phase !== 'waiting' && phase !== 'faceoff') || answers.some(answer => answer.shown);
   document.querySelector('[data-action="skip-question"]').disabled = phase === 'scored' || phase === 'finished';
   document.querySelectorAll('[data-action="team"]').forEach(button => {
     button.disabled = !current.questionShown ||
-      (phase !== 'waiting' && !(phase === 'play' && strikes === 0 && !answers.some(answer => answer.shown)));
-    button.textContent = 'Dar turno a ' + state.teams[Number(button.dataset.value)];
-    button.setAttribute('aria-pressed', phase === 'play' && Number(button.dataset.value) === active);
+      (phase !== 'waiting' && !(phase === 'faceoff' && !answers.some(answer => answer.shown)));
+    button.querySelector('.button-label').textContent = 'Dar turno a ' + state.teams[Number(button.dataset.value)];
+    button.setAttribute('aria-pressed', phase === 'faceoff' && Number(button.dataset.value) === active);
   });
   document.querySelector('[data-action="strike"]').disabled =
-    !current.questionShown || (phase !== 'waiting' && phase !== 'play');
+    !current.questionShown || !['waiting', 'faceoff', 'play'].includes(phase);
   const failed = document.querySelector('[data-action="steal-failed"]');
   failed.hidden = phase !== 'steal';
   const next = document.querySelector('[data-action="next"]');
@@ -331,6 +347,7 @@ async function move(action, value) {
   } catch (error) {
     if (commandGeneration !== generation) return false;
     if (error.status === 401) signOut(error.message);
+    else if (action === 'scores') el('score-error').textContent = error.status ? error.message : 'No se pudo confirmar el cambio.';
     else if (action === 'teams') el('team-error').textContent = error.status ? error.message : 'No se pudo confirmar el cambio.';
     else if (action === 'bank') el('bank-error').textContent = error.status ? error.message : 'No se pudo confirmar el cambio.';
     else indicate(error.status ? error.message : 'No se pudo confirmar el cambio. Revisa el tablero.');
@@ -373,6 +390,15 @@ if (host) {
       move(action, value === undefined ? undefined : Number(value));
     };
   });
+  el('category').onchange = async event => {
+    const picker = event.currentTarget;
+    picker.disabled = true;
+    try {
+      if (!await move('category', picker.value)) picker.value = state?.category ?? 'original';
+    } finally {
+      picker.disabled = false;
+    }
+  };
   el('theme').onchange = async event => {
     const picker = event.currentTarget;
     picker.disabled = true;
@@ -381,6 +407,26 @@ if (host) {
     } finally {
       picker.disabled = false;
     }
+  };
+  const scoreEditor = el('score-editor');
+  el('edit-scores').onclick = () => {
+    state.scores.forEach((score, index) => {
+      el('score-label' + index).textContent = state.teams[index];
+      el('score-input' + index).value = score;
+    });
+    el('score-error').textContent = '';
+    scoreEditor.showModal();
+  };
+  el('close-scores').onclick = () => scoreEditor.close();
+  el('score-form').onsubmit = async event => {
+    event.preventDefault();
+    el('score-error').textContent = '';
+    if (!online) {
+      el('score-error').textContent = 'Esperando conexión con la partida.';
+      return;
+    }
+    const scores = [el('score-input0').valueAsNumber, el('score-input1').valueAsNumber];
+    if (await move('scores', scores)) scoreEditor.close();
   };
   el('edit-teams').onclick = () => {
     state.teams.forEach((name, index) => { el('team-name' + index).value = name; });

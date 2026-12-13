@@ -1,4 +1,5 @@
 const { randomUUID } = require('node:crypto');
+const categories = require('./categorias');
 
 function parseBank(text) {
   const blocks = text.trim().split(/\r?\n(?:[ \t]*\r?\n)+/);
@@ -22,16 +23,23 @@ function parseBank(text) {
 
 function createGame(initialBank) {
   let bank = initialBank;
-  let rounds = parseBank(bank);
+  const presets = [
+    { id: 'original', label: 'Banco original', bank: initialBank },
+    ...categories
+  ].map(preset => ({ ...preset, rounds: parseBank(preset.bank) }));
+  const categoryOptions = presets.map(({ id, label, rounds }) => ({ id, label, count: rounds.length }));
+  let category = 'original';
+  let rounds = presets[0].rounds;
   let teams = ['Equipo A', 'Equipo B'];
   let theme = 'classic';
-  let revision, index, scores, team, phase, strikes, pool, revealed, roundWinner, cue, roundId, questionShown, multiplier;
+  let revision, index, scores, team, phase, strikes, pool, revealed, roundWinner, cue, roundId, questionShown, multiplier, firstFaceoffAnswer;
 
   function startRound() {
     roundId = randomUUID();
     questionShown = false;
     multiplier = 1;
     team = null;
+    firstFaceoffAnswer = null;
     phase = 'waiting';
     strikes = 0;
     pool = 0;
@@ -67,7 +75,7 @@ function createGame(initialBank) {
         startRound();
         break;
       case 'double-points':
-        if ((phase !== 'waiting' && phase !== 'play') || revealed.size) return false;
+        if ((phase !== 'waiting' && phase !== 'faceoff') || revealed.size) return false;
         multiplier = multiplier === 1 ? 2 : 1;
         break;
       case 'show-question':
@@ -77,18 +85,29 @@ function createGame(initialBank) {
       case 'team':
         if (!questionShown) return false;
         if ((value !== 0 && value !== 1) ||
-          (phase !== 'waiting' && !(phase === 'play' && !strikes && !revealed.size))) return false;
+          (phase !== 'waiting' && !(phase === 'faceoff' && !revealed.size))) return false;
         team = value;
-        phase = 'play';
+        phase = 'faceoff';
         break;
       case 'reveal':
-        if (!Number.isInteger(value) || !answers[value] || revealed.has(value) || !['play', 'steal', 'scored'].includes(phase)) return false;
+        if (!Number.isInteger(value) || !answers[value] || revealed.has(value) || !['faceoff', 'play', 'steal', 'scored'].includes(phase)) return false;
         revealed.add(value);
         if (phase === 'scored') {
           sound('correcta');
           break;
         }
         pool += answers[value].points * multiplier;
+        if (phase === 'faceoff') {
+          if (firstFaceoffAnswer !== null) {
+            if (value > firstFaceoffAnswer) team = 1 - team;
+            phase = 'play';
+          } else if (value === 0) {
+            phase = 'play';
+          } else {
+            firstFaceoffAnswer = value;
+            team = 1 - team;
+          }
+        }
         if (phase === 'steal' || revealed.size === answers.length) {
           sound('correcta', 'victory');
           award(phase === 'steal' ? 1 - team : team);
@@ -97,9 +116,14 @@ function createGame(initialBank) {
         }
         break;
       case 'strike':
-        if (!questionShown || (phase !== 'waiting' && phase !== 'play')) return false;
+        if (!questionShown || !['waiting', 'faceoff', 'play'].includes(phase)) return false;
         sound('error');
-        if (!revealed.size) break;
+        if (phase === 'faceoff') {
+          team = 1 - team;
+          if (firstFaceoffAnswer !== null) phase = 'play';
+          break;
+        }
+        if (phase === 'waiting') break;
         strikes++;
         if (strikes === 3) {
           phase = 'steal';
@@ -129,6 +153,13 @@ function createGame(initialBank) {
         if (value !== 'classic' && value !== 'christmas') return false;
         theme = value;
         break;
+      case 'scores':
+        if (!Array.isArray(value) || value.length !== 2 ||
+          value.some(score => !Number.isSafeInteger(score) || score < 0 || score > 999999999)) {
+          throw new Error('Escribe un puntaje entero de 0 a 999 999 999 para cada equipo.');
+        }
+        scores = [...value];
+        break;
       case 'teams': {
         if (!Array.isArray(value) || value.length !== 2 ||
           value.some(name => typeof name !== 'string' || !name.trim() || name.trim().length > 32)) {
@@ -137,10 +168,20 @@ function createGame(initialBank) {
         teams = value.map(name => name.trim());
         break;
       }
+      case 'category': {
+        if (phase !== 'lobby') return false;
+        const preset = presets.find(entry => entry.id === value);
+        if (!preset) return false;
+        bank = preset.bank;
+        rounds = preset.rounds;
+        category = preset.id;
+        break;
+      }
       case 'bank':
         if (typeof value !== 'string') return false;
         rounds = parseBank(value);
         bank = value;
+        category = 'custom';
         reset();
         break;
       case 'reset':
@@ -156,6 +197,9 @@ function createGame(initialBank) {
   function statusMessage() {
     switch (phase) {
       case 'lobby': return '';
+      case 'faceoff':
+        return firstFaceoffAnswer === null ? 'Duelo inicial · Turno de ' + teams[team] :
+          teams[team] + ' tiene una oportunidad de dar una respuesta más popular';
       case 'play': return 'Turno de ' + teams[team];
       case 'steal': return teams[1 - team] + ' tiene una oportunidad de robar';
       case 'scored': return teams[roundWinner] + ' gana la ronda y suma ' + pool + ' puntos';
@@ -176,7 +220,7 @@ function createGame(initialBank) {
         const shown = revealed.has(i) || (phase === 'finished' && roundWinner !== null);
         return host || shown ? { ...answer, points: answer.points * multiplier, shown } : { shown };
       }),
-      ...(host ? { bank } : {})
+      ...(host ? { bank, category, categoryOptions } : {})
     };
   }
 
